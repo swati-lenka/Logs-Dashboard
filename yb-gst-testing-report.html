@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>YB GST (YBLGSTUPI) — Testing Report</title>
+<style>
+  :root {
+    --bg:#d9d3ec; --card:#ffffff; --ink:#1f2430; --muted:#5b6170; --purple:#5b2ee0;
+    --green-bg:#e7f6ec; --green-fg:#1e874b; --red-bg:#fdeaea; --red-fg:#cf2f45;
+    --amber-bg:#fdf4e3; --amber-fg:#b9791b; --blue-bg:#e9eefb; --blue-fg:#3457c7;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); padding:28px 34px 48px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .topbar { height:6px; background:#f2c200; border-radius:4px; margin:-18px -18px 22px; }
+  h1 { font-size:38px; font-weight:800; color:var(--purple); margin:0 0 4px; letter-spacing:-0.5px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 6px; }
+  .note { color:#8a6d1b; background:#fdf4e3; border-radius:8px; padding:8px 12px; font-size:12.5px;
+    display:inline-block; margin:0 0 22px; }
+
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:0.6px; color:var(--muted); margin:26px 0 14px; }
+
+  .kpis { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:8px; }
+  .kpi { background:#fff; border-radius:12px; padding:16px 20px; min-width:150px; box-shadow:0 1px 2px rgba(20,20,50,0.06); }
+  .kpi .n { font-size:30px; font-weight:800; }
+  .kpi .l { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.4px; margin-top:2px; }
+  .kpi.ok .n { color:var(--green-fg); }
+  .kpi.fail .n { color:var(--red-fg); }
+
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:820px){ .two{ grid-template-columns:1fr; } }
+  .panel { background:#fff; border-radius:12px; padding:16px 18px; box-shadow:0 1px 2px rgba(20,20,50,0.06); }
+  .panel h3 { margin:0 0 10px; font-size:15px; }
+  .panel.ok h3 { color:var(--green-fg); }
+  .panel.fail h3 { color:var(--red-fg); }
+  .panel ul { margin:0; padding-left:18px; }
+  .panel li { font-size:13.5px; line-height:1.7; color:#333; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; margin-left:6px; }
+  .t-ok { background:var(--green-bg); color:var(--green-fg); }
+  .t-fail { background:var(--red-bg); color:var(--red-fg); }
+
+  .callout { background:#eef1fd; border-left:4px solid var(--blue-fg); border-radius:10px;
+    padding:14px 16px; margin:8px 0 4px; font-size:13.5px; color:#2a3350; line-height:1.5; }
+  .callout b { color:var(--blue-fg); }
+
+  .board { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; align-items:start; }
+  @media (max-width:980px){ .board{ grid-template-columns:1fr; } }
+  .col-head { border-radius:12px; padding:13px 16px; font-weight:700; font-size:14px; letter-spacing:0.4px;
+    text-transform:uppercase; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .h-card { background:#e9eefb; color:#3457c7; }
+  .h-upi { background:#f1e9fb; color:#7b3fe4; }
+  .h-other { background:#fdeaea; color:#cf2f45; }
+  .col-head .count { margin-left:auto; background:rgba(0,0,0,0.08); border-radius:999px; padding:1px 9px; font-size:12px; }
+
+  .card { background:var(--card); border-radius:12px; padding:14px 15px; margin-bottom:12px; box-shadow:0 1px 2px rgba(20,20,50,0.06); }
+  .card-top { display:flex; align-items:flex-start; gap:8px; margin-bottom:6px; }
+  .name { font-weight:700; font-size:14.5px; line-height:1.25; }
+  .badge { margin-left:auto; flex:none; font-size:10px; font-weight:700; letter-spacing:0.4px; text-transform:uppercase;
+    padding:3px 8px; border-radius:999px; white-space:nowrap; }
+  .b-ok { background:var(--green-bg); color:var(--green-fg); }
+  .b-fail { background:var(--red-bg); color:var(--red-fg); }
+  .amt { font-size:18px; font-weight:800; margin:2px 0 4px; }
+  .meta { font-size:12px; color:var(--muted); line-height:1.5; margin:0; }
+  .meta b { color:#333; font-weight:600; }
+  .err { font-size:12px; color:var(--red-fg); font-weight:600; margin:6px 0 0; }
+  .ref { font-size:10.5px; color:#8a90a0; margin-top:6px; word-break:break-all; }
+
+  table.matrix { border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 1px 2px rgba(20,20,50,0.06); }
+  .matrix th, .matrix td { padding:10px 20px; text-align:center; font-size:14px; border-bottom:1px solid #eef0f4; }
+  .matrix th { background:#efe9fb; color:#4a3aa8; font-weight:700; text-transform:uppercase; font-size:12px; }
+  .matrix td:first-child, .matrix th:first-child { text-align:left; font-weight:700; }
+  .matrix tbody tr:last-child td { border-bottom:none; }
+  .matrix .t-total td { font-weight:800; background:#faf8ff; }
+  .c-ok { color:var(--green-fg); font-weight:700; }
+  .c-fail { color:var(--red-fg); font-weight:700; }
+</style>
+</head>
+<body>
+  <div class="topbar"></div>
+  <h1>YBLGSTUPI — Testing Report</h1>
+  <p class="sub">Standard Checkout integration testing · 21–24 Jul 2026</p>
+
+  <!-- KPIs -->
+  <div class="kpis">
+    <div class="kpi"><div class="n">13</div><div class="l">Total Test Txns</div></div>
+    <div class="kpi ok"><div class="n">7</div><div class="l">Completed (Success)</div></div>
+    <div class="kpi fail"><div class="n">6</div><div class="l">Failed</div></div>
+    <div class="kpi"><div class="n">3</div><div class="l">Payment Modes</div></div>
+  </div>
+
+  <!-- Instruments tested (from narrative) -->
+  <h2>Instruments Tested (YB summary)</h2>
+  <div class="two">
+    <div class="panel ok">
+      <h3>Success cases <span class="tag t-ok">Passed</span></h3>
+      <ul>
+        <li>CREDIT_CARD — Rupay, Visa, Mastercard</li>
+        <li>DEBIT_CARD — Visa</li>
+        <li>UPI Intent</li>
+        <li>QR (UPI_QR)</li>
+      </ul>
+    </div>
+    <div class="panel fail">
+      <h3>Failed cases <span class="tag t-fail">Tested</span></h3>
+      <ul>
+        <li>DEBIT_CARD — Mastercard</li>
+        <li>Cards auto-failed scenario</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- YBL request -->
+  <!-- Payment-mode matrix -->
+  <h2>Result Matrix by Payment Mode (from logs)</h2>
+  <table class="matrix">
+    <thead>
+      <tr><th>Payment Mode</th><th>Completed</th><th>Failed</th><th>Total</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>CARD</td><td class="c-ok">4</td><td class="c-fail">4</td><td>8</td></tr>
+      <tr><td>UPI_QR</td><td class="c-ok">3</td><td class="c-fail">1</td><td>4</td></tr>
+      <tr><td>Order Expired / No attempt</td><td class="c-ok">0</td><td class="c-fail">1</td><td>1</td></tr>
+      <tr class="t-total"><td>Total</td><td>7</td><td>6</td><td>13</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Transactions segregated by payment mode -->
+  <h2>Transactions by Payment Mode</h2>
+  <div class="board">
+
+    <!-- CARD -->
+    <section>
+      <div class="col-head h-card">💳 CARD <span class="count">8</span></div>
+
+      <div class="card"><div class="card-top"><span class="name">CREDIT_CARD · RUPAY</span><span class="badge b-ok">Completed</span></div>
+        <div class="amt">₹1.00</div>
+        <p class="meta"><b>Bank:</b> SBIN · Domestic · Guest new card · XXXX6314<br><b>Fee:</b> ₹0.01 · <b>Payable:</b> ₹1.01 · 21 Jul</p>
+        <p class="ref">Order 222226202128312 · OMO2607211313296876260937</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">CREDIT_CARD · MASTER_CARD</span><span class="badge b-ok">Completed</span></div>
+        <div class="amt">₹1.00</div>
+        <p class="meta"><b>Bank:</b> SBIN · Domestic · XXXX6314<br><b>Fee:</b> ₹0.01 · <b>Payable:</b> ₹1.01 · 21 Jul</p>
+        <p class="ref">Order 222226202128300 · OMO2607211214349476260335</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">CREDIT_CARD · VISA</span><span class="badge b-ok">Completed</span></div>
+        <div class="amt">₹321.00</div>
+        <p class="meta"><b>Bank:</b> SBIN · Domestic · XXXX6314<br><b>Fee:</b> ₹2.50 · <b>Payable:</b> ₹323.50 · 21 Jul</p>
+        <p class="ref">Order 222226202128296 · OMO2607211138233256260165</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">CREDIT_CARD · VISA</span><span class="badge b-ok">Completed</span></div>
+        <div class="amt">₹350.00</div>
+        <p class="meta"><b>Bank:</b> SBIN · Domestic · XXXX6314<br><b>Fee:</b> ₹2.73 · <b>Payable:</b> ₹352.73 · 21 Jul</p>
+        <p class="ref">Order 222226202128294 · OMO2607211132563506260737</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">CREDIT_CARD · RUPAY</span><span class="badge b-fail">Failed</span></div>
+        <div class="amt">₹1,400.00</div>
+        <p class="meta"><b>Bank:</b> SBIN · Domestic · XXXX6314<br><b>Fee:</b> ₹10.92 · <b>Payable:</b> ₹1,410.92 · 22 Jul</p>
+        <p class="err">TXN_NOT_COMPLETED · TXN_AUTO_FAILED</p>
+        <p class="ref">Order 222226203128381 · OMO2607221101119326260099</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">DEBIT_CARD · RUPAY</span><span class="badge b-fail">Failed</span></div>
+        <div class="amt">₹100.00</div>
+        <p class="meta"><b>Bank:</b> SBIN · Domestic · XXXX6314<br><b>Fee:</b> ₹0.00 · <b>Payable:</b> ₹100.00 · 22 Jul</p>
+        <p class="err">TXN_NOT_COMPLETED · TXN_AUTO_FAILED</p>
+        <p class="ref">Order 222226203128379 · OMO2607221056467186260653</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">CREDIT_CARD · MASTER_CARD</span><span class="badge b-fail">Failed</span></div>
+        <div class="amt">₹1.00</div>
+        <p class="meta"><b>Bank:</b> SBIN · Domestic · XXXX6314<br><b>Fee:</b> ₹0.01 · <b>Payable:</b> ₹1.01 · 21 Jul</p>
+        <p class="err">TXN_NOT_COMPLETED · TXN_AUTO_FAILED (auto-failed scenario)</p>
+        <p class="ref">Order 222226202128290 · OMO2607211122324266260511</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">DEBIT_CARD · VISA</span><span class="badge b-fail">Failed</span></div>
+        <div class="amt">₹300.00</div>
+        <p class="meta"><b>Bank:</b> SBIN · Domestic · XXXX6314<br><b>Fee:</b> ₹0.90 · <b>Payable:</b> ₹300.90 · 24 Jul</p>
+        <p class="err">TXN_NOT_COMPLETED · TXN_AUTO_FAILED</p>
+        <p class="ref">Order 222226205128568 · OMO2607241131455546260238</p></div>
+    </section>
+
+    <!-- UPI_QR -->
+    <section>
+      <div class="col-head h-upi">📱 UPI_QR <span class="count">4</span></div>
+
+      <div class="card"><div class="card-top"><span class="name">UPI_QR · Bank Account</span><span class="badge b-ok">Completed</span></div>
+        <div class="amt">₹5.00</div>
+        <p class="meta"><b>A/c:</b> IFSC BKID0000508 · SAVINGS · VPA abcd@ybl<br><b>UTR:</b> 455226570184 · 22 Jul</p>
+        <p class="ref">Order 222226203128377 · OMO2607221045554096260452</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">UPI_QR · Bank Account</span><span class="badge b-ok">Completed</span></div>
+        <div class="amt">₹1.00</div>
+        <p class="meta"><b>A/c:</b> IFSC BKID0000508 · SAVINGS · VPA abcd@ybl<br><b>UTR:</b> 455226570184 · 21 Jul</p>
+        <p class="ref">Order 222226202128299 · OMO2607211157243026260774</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">UPI_QR · Bank Account</span><span class="badge b-ok">Completed</span></div>
+        <div class="amt">₹483.00</div>
+        <p class="meta"><b>A/c:</b> IFSC BKID0000508 · SAVINGS · VPA abcd@ybl<br><b>UTR:</b> 455226570184 · 21 Jul</p>
+        <p class="ref">Order 222226202128298 · OMO2607211140414476260098</p></div>
+
+      <div class="card"><div class="card-top"><span class="name">UPI_QR · Bank Account</span><span class="badge b-fail">Failed</span></div>
+        <div class="amt">₹1,302.00</div>
+        <p class="meta"><b>A/c:</b> IFSC BKID0000508 · SAVINGS<br><b>UPI Txn:</b> YBL…96627 · 22 Jul</p>
+        <p class="err">INSUFFICIENT_BALANCE · Z9</p>
+        <p class="ref">Order 222226203128382 · OMO2607221103591376260961</p></div>
+    </section>
+
+    <!-- OTHER / EXPIRED -->
+    <section>
+      <div class="col-head h-other">⚠️ Order Expired <span class="count">1</span></div>
+
+      <div class="card"><div class="card-top"><span class="name">No payment attempt</span><span class="badge b-fail">Failed</span></div>
+        <div class="amt">₹1.00</div>
+        <p class="meta">Order expired before a payment instrument was attempted (empty paymentDetails) · 21 Jul</p>
+        <p class="err">TXN_NOT_COMPLETED · ORDER_EXPIRED</p>
+        <p class="ref">Order 222226202128293 · OMO2607211130326926260594</p></div>
+    </section>
+
+  </div>
+</body>
+</html>
